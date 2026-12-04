@@ -25,11 +25,11 @@ jobs:
       - uses: jlapenna/agent-lcars/.github/actions/setup-repo-checks@main
         with:
           tool: actionlint
-      - name: Render both modes and validate the generated workflows
+      - name: Render template profiles and validate the generated workflows
         run: |
           set -euo pipefail
           test -r template/CLAUDE.md
-          for mode in container client; do
+          for mode in container existing client; do
             result="$RUNNER_TEMP/copier-$mode"
             if [ "$mode" = container ]; then
               uvx copier copy --defaults --vcs-ref HEAD \
@@ -46,6 +46,14 @@ jobs:
               for check in gitleaks ruleset; do
                 grep -Fq "'ubuntu-slim' || 'example-ci'" "$result/.github/workflows/$check.yml"
               done
+            elif [ "$mode" = existing ]; then
+              uvx copier copy --defaults --vcs-ref HEAD \
+                -d service_name=example -d scaffold_application=false \
+                -d manage_publish_workflow=false . "$result"
+              test ! -e "$result/Dockerfile"
+              test ! -e "$result/.github/workflows/ci.yml"
+              test ! -e "$result/.github/workflows/publish.yml"
+              test -f "$result/.github/workflows/validate.yml"
             else
               uvx copier copy --defaults --vcs-ref HEAD \
                 -d service_name=example -d deploys_container=false . "$result"

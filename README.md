@@ -26,6 +26,8 @@ for a client repository that shares the repository checks.
 1. Render with the existing workflow names, runner labels and deployment inputs.
    Set `scaffold_application=false` to keep the application's Dockerfile and CI.
    Set `dockerfile` if the existing Dockerfile uses a custom path.
+   Set `manage_publish_workflow=false` if fleet onboarding already manages
+   the repository's shared Homelab publish caller.
 2. Keep the repository's guide and incorporate the rendered service convention
    section. Keep local Renovate configuration and extend the shared
    `github>jlapenna/repo-tools//renovate-preset`.

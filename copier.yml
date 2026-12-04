@@ -5,7 +5,7 @@ _envops:
   variable_end_string: ']]'
   trim_blocks: true
 _exclude:
-  - "{% if not deploys_container %}.github/workflows/publish.yml{% endif %}"
+  - "{% if not deploys_container or not manage_publish_workflow %}.github/workflows/publish.yml{% endif %}"
   - "{% if not deploys_container or not scaffold_application %}.github/workflows/ci.yml{% endif %}"
   - "{% if not deploys_container or not scaffold_application %}Dockerfile{% endif %}"
   - "{% if not standalone_ruleset %}.github/workflows/ruleset.yml{% endif %}"
@@ -30,38 +30,43 @@ runtime_image:
   type: str
   when: '[[ deploys_container and scaffold_application ]]'
   help: Runtime base image including the version selected by this service.
+manage_publish_workflow:
+  type: bool
+  default: true
+  when: '[[ deploys_container ]]'
+  help: Should Copier manage the repository's publish workflow?
 registry_image:
   type: str
   default: '[[ service_name ]]/[[ service_name ]]'
-  when: '[[ deploys_container ]]'
+  when: '[[ deploys_container and manage_publish_workflow ]]'
   help: Image path in the Homelab registry, without a registry hostname or tag.
 deploy_target:
   type: str
   default: '[[ service_name ]]'
-  when: '[[ deploys_container ]]'
+  when: '[[ deploys_container and manage_publish_workflow ]]'
   help: Target accepted by Homelab's service-deploy.yml.
 publish_runner:
   type: str
   default: '[[ service_name ]]-publish'
-  when: '[[ deploys_container ]]'
+  when: '[[ deploys_container and manage_publish_workflow ]]'
   help: Existing Homelab publisher lane label.
 publish_name:
   type: str
   default: Publish service image
-  when: '[[ deploys_container ]]'
+  when: '[[ deploys_container and manage_publish_workflow ]]'
 publish_timeout:
   type: int
   default: 120
-  when: '[[ deploys_container ]]'
+  when: '[[ deploys_container and manage_publish_workflow ]]'
 dockerfile:
   type: str
   default: Dockerfile
-  when: '[[ deploys_container and not scaffold_application ]]'
+  when: '[[ deploys_container and manage_publish_workflow and not scaffold_application ]]'
   help: Path to the Dockerfile already owned by this service.
 confirm_dispatch:
   type: bool
   default: false
-  when: '[[ deploys_container ]]'
+  when: '[[ deploys_container and manage_publish_workflow ]]'
   help: Include the linked Homelab run receipt before reporting publish success.
 ci_workflow:
   type: str
