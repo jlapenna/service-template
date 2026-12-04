@@ -81,7 +81,7 @@ gitleaks_version:
 check_runner:
   type: str
   default: ubuntu-slim
-  help: Runner for ruleset validation and secret scanning.
+  help: Runner for ruleset validation, secret scanning and auto-merge.
 fork_check_runner:
   type: str
   default: '[[ check_runner ]]'

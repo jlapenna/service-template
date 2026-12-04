@@ -60,6 +60,6 @@ jobs:
       app-token-enabled: true
       app-client-id: ${{ vars.AGENT_LCARS_CLIENT_ID }}
       # Glue work must never queue behind a long agent session.
-      runs-on: '["ubuntu-slim"]'
+      runs-on: '[[ [check_runner] | tojson ]]'
     secrets:
       APP_PRIVATE_KEY: ${{ secrets.AGENT_LCARS_PRIVATE_KEY }}
