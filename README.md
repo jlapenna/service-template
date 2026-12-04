@@ -28,7 +28,7 @@ for a client repository that shares the repository checks.
    request's job names against the repository ruleset and verify publication
    and deployment on the main revision after adoption.
 
-Every main revision receives a version tag. Renovate uses the answers file
+Every main revision that passes template validation receives a version tag. Renovate uses the answers file
 to run `copier update` and send template updates through the consumer's existing
 checks. Keep this template free of tasks, migrations and custom extensions so
 updates work on Mend-hosted Renovate.

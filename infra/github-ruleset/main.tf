@@ -72,9 +72,6 @@ resource "github_repository_ruleset" "protect_main" {
       required_check {
         context = "repository-owned Terraform"
       }
-      required_check {
-        context = "Validate template"
-      }
     }
   }
 }
