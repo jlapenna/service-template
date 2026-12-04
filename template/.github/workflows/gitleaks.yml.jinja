@@ -8,15 +8,13 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  # PR revisions supersede each other, but every main revision must retain a
-  # full-history scan: cancelling an earlier main run can leave a secret from
-  # that commit outside the replacement run's diff range.
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  # Each push keeps a scan of its own commit range. New PR revisions supersede
+  # earlier scans of the same PR.
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
-  pull-requests: read
 
 jobs:
   gitleaks:
