@@ -41,3 +41,10 @@ Every main revision that passes template validation receives a version tag. Reno
 to run `copier update` and send template updates through the consumer's existing
 checks. Keep this template free of tasks, migrations and custom extensions so
 updates work on Mend-hosted Renovate.
+
+The required `validate / repository validation` check renders the template at
+the repository's pinned `.copier-answers.yml` revision. It reports missing or
+changed template files and checks only the managed section of `AGENTS.md`.
+Copier's `_skip_if_exists` paths, including the seeded application CI and
+Dockerfile, are owned by the service repository. Change shared content here
+and let Renovate deliver it to the consumers.

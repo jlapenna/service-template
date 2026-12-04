@@ -1,0 +1,9 @@
+name: Check Copier conformance
+description: Compare committed files with a render of the pinned service template.
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@v10.4.2
+    - name: Check Copier conformance
+      shell: bash
+      run: uv run --no-project "$GITHUB_ACTION_PATH/check.py"
