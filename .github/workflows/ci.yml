@@ -29,7 +29,7 @@ jobs:
         run: |
           set -euo pipefail
           test -r template/CLAUDE.md
-          for mode in container existing client; do
+          for mode in container standalone called client; do
             result="$RUNNER_TEMP/copier-$mode"
             if [ "$mode" = container ]; then
               uvx copier copy --defaults --vcs-ref HEAD \
@@ -46,19 +46,26 @@ jobs:
               for check in gitleaks ruleset; do
                 grep -Fq "'ubuntu-slim' || 'example-ci'" "$result/.github/workflows/$check.yml"
               done
-            elif [ "$mode" = existing ]; then
+            elif [ "$mode" = standalone ] || [ "$mode" = called ]; then
               uvx copier copy --defaults --vcs-ref HEAD \
                 -d service_name=example -d scaffold_application=false \
-                -d manage_publish_workflow=false . "$result"
+                -d dockerfile=custom/Dockerfile -d image_check="$mode" . "$result"
               test ! -e "$result/Dockerfile"
               test ! -e "$result/.github/workflows/ci.yml"
-              test ! -e "$result/.github/workflows/publish.yml"
+              grep -Fx '      dockerfile: "custom/Dockerfile"' "$result/.github/workflows/publish.yml"
+              grep -Fx '    name: Build service image' "$result/.github/workflows/image.yml"
+              if [ "$mode" = called ]; then
+                grep -Fx '  workflow_call:' "$result/.github/workflows/image.yml"
+              else
+                grep -Fx '  pull_request:' "$result/.github/workflows/image.yml"
+              fi
               test -f "$result/.github/workflows/validate.yml"
             else
               uvx copier copy --defaults --vcs-ref HEAD \
                 -d service_name=example -d deploys_container=false . "$result"
               test ! -e "$result/Dockerfile"
               test ! -e "$result/.github/workflows/publish.yml"
+              test ! -e "$result/.github/workflows/image.yml"
             fi
             test -s "$result/.copier-answers.yml"
             test "$(readlink "$result/CLAUDE.md")" = AGENTS.md

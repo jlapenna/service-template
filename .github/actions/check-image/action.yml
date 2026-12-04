@@ -1,0 +1,21 @@
+name: Build a service image for CI
+description: Verify the service Dockerfile with the current revision as its source.
+inputs:
+  image:
+    description: Local image tag for this build.
+    required: true
+  dockerfile:
+    description: Dockerfile path relative to the repository root.
+    default: Dockerfile
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+    - name: Build the image
+      shell: bash
+      env:
+        IMAGE: ${{ inputs.image }}
+        DOCKERFILE: ${{ inputs.dockerfile }}
+      run: docker build --build-arg "SOURCE_REVISION=${GITHUB_SHA}" -f "$DOCKERFILE" -t "$IMAGE" .
