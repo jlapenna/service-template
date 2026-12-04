@@ -1,0 +1,96 @@
+_subdirectory: template
+_preserve_symlinks: true
+_envops:
+  variable_start_string: '[['
+  variable_end_string: ']]'
+  trim_blocks: true
+_exclude:
+  - "{% if not deploys_container %}.github/workflows/publish.yml{% endif %}"
+  - "{% if not deploys_container or not scaffold_application %}.github/workflows/ci.yml{% endif %}"
+  - "{% if not deploys_container or not scaffold_application %}Dockerfile{% endif %}"
+  - "{% if not standalone_ruleset %}.github/workflows/ruleset.yml{% endif %}"
+  - "{% if not shared_gitleaks %}.github/workflows/gitleaks.yml{% endif %}"
+_skip_if_exists:
+  - CLAUDE.md
+  - renovate.json
+
+service_name:
+  type: str
+  help: Repository or service name.
+deploys_container:
+  type: bool
+  default: true
+  help: Does this repository own a Homelab container image?
+scaffold_application:
+  type: bool
+  default: true
+  when: '[[ deploys_container ]]'
+  help: Seed CI and a Dockerfile for a new service?
+runtime_image:
+  type: str
+  when: '[[ deploys_container and scaffold_application ]]'
+  help: Runtime base image including the version selected by this service.
+registry_image:
+  type: str
+  default: '[[ service_name ]]/[[ service_name ]]'
+  when: '[[ deploys_container ]]'
+  help: Image path in the Homelab registry, without a registry hostname or tag.
+deploy_target:
+  type: str
+  default: '[[ service_name ]]'
+  when: '[[ deploys_container ]]'
+  help: Target accepted by Homelab's service-deploy.yml.
+publish_runner:
+  type: str
+  default: '[[ service_name ]]-publish'
+  when: '[[ deploys_container ]]'
+  help: Existing Homelab publisher lane label.
+publish_name:
+  type: str
+  default: Publish service image
+  when: '[[ deploys_container ]]'
+publish_timeout:
+  type: int
+  default: 120
+  when: '[[ deploys_container ]]'
+dockerfile:
+  type: str
+  default: Dockerfile
+  when: '[[ deploys_container ]]'
+confirm_dispatch:
+  type: bool
+  default: false
+  when: '[[ deploys_container ]]'
+  help: Include the linked Homelab run receipt before reporting publish success.
+ci_workflow:
+  type: str
+  default: CI
+  help: Existing CI workflow name.
+standalone_ruleset:
+  type: bool
+  default: true
+  help: Own ruleset validation in its own workflow?
+shared_gitleaks:
+  type: bool
+  default: true
+  help: Use the standard Gitleaks scanner?
+gitleaks_version:
+  type: str
+  default: '8.30.1'
+  when: '[[ shared_gitleaks ]]'
+check_runner:
+  type: str
+  default: ubuntu-slim
+  help: Runner for ruleset validation and secret scanning.
+fork_check_runner:
+  type: str
+  default: '[[ check_runner ]]'
+  help: GitHub-hosted fallback for the two checks on fork pull requests.
+validation_runner:
+  type: str
+  default: ''
+  help: Override the hosted LCARS repository-validation runner.
+automerge_workflows:
+  type: yaml
+  default: "[[ ([ci_workflow, 'validate', 'gitleaks'] + (['ruleset'] if standalone_ruleset else [])) | tojson ]]"
+  help: Workflow names whose successful completion triggers LCARS reconciliation.

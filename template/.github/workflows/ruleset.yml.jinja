@@ -1,0 +1,27 @@
+# Managed by Copier.
+name: ruleset
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  terraform:
+    name: repository-owned Terraform
+{% if check_runner == fork_check_runner %}
+    runs-on: [[ check_runner | tojson ]]
+{% else %}
+    runs-on: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork) && '[[ fork_check_runner ]]' || '[[ check_runner ]]' }}
+{% endif %}
+    timeout-minutes: 10
+    steps:
+      - uses: jlapenna/service-template/.github/actions/ruleset@main

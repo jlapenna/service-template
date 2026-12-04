@@ -1,0 +1,29 @@
+name: Release tag
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Tag the main revision
+        run: |
+          set -euo pipefail
+          # Main's first-parent count gives each revision a monotonic patch
+          # version, even if newer tag jobs finish first.
+          tag="v1.0.$(git rev-list --first-parent --count "$GITHUB_SHA")"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            test "$(git rev-list -n 1 "$tag")" = "$GITHUB_SHA"
+          else
+            git tag "$tag" "$GITHUB_SHA"
+            git push origin "refs/tags/$tag"
+          fi

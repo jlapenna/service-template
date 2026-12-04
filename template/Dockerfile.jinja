@@ -1,0 +1,9 @@
+FROM [[ runtime_image ]]
+ARG SOURCE_REVISION=unknown
+LABEL org.opencontainers.image.revision=$SOURCE_REVISION
+ENV SOURCE_REVISION=$SOURCE_REVISION
+
+WORKDIR /app
+# Add the service's built artifacts and entry point here.
+# The application writes to its state mount and /tmp.
+USER 10001:10001

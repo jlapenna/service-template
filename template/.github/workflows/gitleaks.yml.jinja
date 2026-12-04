@@ -1,0 +1,32 @@
+# Managed by Copier.
+name: gitleaks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # PR revisions supersede each other, but every main revision must retain a
+  # full-history scan: cancelling an earlier main run can leave a secret from
+  # that commit outside the replacement run's diff range.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  gitleaks:
+{% if check_runner == fork_check_runner %}
+    runs-on: [[ check_runner | tojson ]]
+{% else %}
+    runs-on: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork) && '[[ fork_check_runner ]]' || '[[ check_runner ]]' }}
+{% endif %}
+    timeout-minutes: 10
+    steps:
+      - uses: jlapenna/service-template/.github/actions/gitleaks@main
+        with:
+          version: [[ gitleaks_version | tojson ]]
