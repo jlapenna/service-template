@@ -28,9 +28,23 @@ on:
 permissions:
   contents: read
 
+# Hold the publication slot through the deployment request and its optional
+# receipt. Ineligible runs use their own group so a stale CI completion cannot
+# replace a pending publication. Keep this predicate in sync with publish.if.
+concurrency:
+  group: >-
+    ${{ (github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'workflow_run' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        github.event.workflow_run.head_sha == github.sha))) &&
+      'service-image-publication' || format('service-image-skipped-{0}-{1}', github.run_id, github.run_attempt) }}
+  cancel-in-progress: false
+
 jobs:
   publish:
-    # Ignore stale CI completions before entering the publication queue.
     if: >-
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' ||
@@ -39,9 +53,6 @@ jobs:
         github.event.workflow_run.event == 'push' &&
         github.event.workflow_run.head_repository.full_name == github.repository &&
         github.event.workflow_run.head_sha == github.sha))
-    concurrency:
-      group: service-image-publication
-      cancel-in-progress: false
     runs-on: ${{ inputs.runner }}
     timeout-minutes: ${{ inputs.publish-timeout }}
     outputs:
@@ -95,7 +106,7 @@ jobs:
               --json databaseId,displayTitle \
               --jq "map(select(.displayTitle | endswith(\" request=${REQUEST_ID}\"))) | .[0].databaseId // empty")"
             if [ -n "$run_id" ]; then
-              echo "Requested the deploy of ${REVISION}: https://github.com/jlapenna/homelab/actions/runs/${run_id}" | tee -a "$GITHUB_STEP_SUMMARY"
+              echo "Homelab deployment request after publishing ${REVISION}: https://github.com/jlapenna/homelab/actions/runs/${run_id}" | tee -a "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
             sleep 5
