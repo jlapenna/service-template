@@ -28,6 +28,7 @@ jobs:
       - name: Render both modes and validate the generated workflows
         run: |
           set -euo pipefail
+          test -r template/CLAUDE.md
           for mode in container client; do
             result="$RUNNER_TEMP/copier-$mode"
             if [ "$mode" = container ]; then
@@ -53,6 +54,7 @@ jobs:
             fi
             test -s "$result/.copier-answers.yml"
             test "$(readlink "$result/CLAUDE.md")" = AGENTS.md
+            grep -Fx '# example repository agent guide' "$result/CLAUDE.md"
             git -C "$result" init -q
             (cd "$result" && actionlint)
           done
