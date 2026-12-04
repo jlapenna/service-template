@@ -14,6 +14,8 @@ _exclude:
 _skip_if_exists:
   - CLAUDE.md
   - renovate.json
+  - .github/workflows/ci.yml
+  - Dockerfile
 
 service_name:
   type: str

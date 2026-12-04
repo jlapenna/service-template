@@ -73,3 +73,32 @@ jobs:
             git -C "$result" init -q
             (cd "$result" && actionlint)
           done
+      - name: Verify the Copier conformance gate
+        run: |
+          set -euo pipefail
+          revision=$(git rev-parse HEAD)
+          check="$GITHUB_WORKSPACE/.github/actions/copier-conformance/check.py"
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="url.file://$GITHUB_WORKSPACE.insteadOf"
+          export GIT_CONFIG_VALUE_0=https://github.com/jlapenna/service-template.git
+          cd "$RUNNER_TEMP/copier-container"
+          sed -i "s|^_commit: .*|_commit: $revision|; s|^_src_path: .*|_src_path: $GIT_CONFIG_VALUE_0|" .copier-answers.yml
+          git config user.name 'Service template CI'
+          git config user.email 'service-template-ci@users.noreply.github.com'
+          sed -i '1c# Service-owned heading' AGENTS.md
+          printf '\n# Service-owned Dockerfile change\n' >> Dockerfile
+          git add .
+          git commit -qm 'Customize repository-owned content'
+          uv run --no-project "$check"
+
+          sed -i '/## Homelab service convention/a\Deliberate managed-section edit.' AGENTS.md
+          git rm -q .github/workflows/publish.yml
+          git add AGENTS.md
+          git commit -qm 'Introduce template drift'
+          if uv run --no-project "$check" > "$RUNNER_TEMP/copier-drift.log" 2>&1; then
+            echo 'Copier conformance passed despite deliberate drift.' >&2
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/copier-drift.log"
+          grep -Fx '  AGENTS.md (service-template section differs)' "$RUNNER_TEMP/copier-drift.log"
+          grep -Fx '  .github/workflows/publish.yml (missing)' "$RUNNER_TEMP/copier-drift.log"
