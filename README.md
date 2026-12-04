@@ -4,7 +4,9 @@ Use Copier for the shared repository files and the repo-tools
 [service-repo skill](https://github.com/jlapenna/repo-tools/blob/main/plugins/repo-tools/skills/service-repo/SKILL.md)
 for the production contract. The shared publish workflow, Gitleaks action and
 Terraform action run from this repository's `main`. Repository validation and
-auto-merge use Agent LCARS's published workflows.
+auto-merge use Agent LCARS's published workflows. The public publish workflow
+supports both public and private callers. Homelab owns the publisher runner,
+the build and promotion script, and the health-gated deploy controller.
 
 Automatic publishing follows successful CI for the current `main` revision.
 Manual dispatch from `main` is available for operator recovery without a
@@ -25,9 +27,9 @@ for a client repository that shares the repository checks.
 
 1. Render with the existing workflow names, runner labels and deployment inputs.
    Set `scaffold_application=false` to keep the application's Dockerfile and CI.
-   Set `dockerfile` if the existing Dockerfile uses a custom path.
-   Set `manage_publish_workflow=false` if fleet onboarding already manages
-   the repository's shared Homelab publish caller.
+   Set `dockerfile` if the existing Dockerfile uses a custom path. Use
+   `image_check=standalone` for an existing standalone image check or
+   `image_check=called` if CI calls it and requires its result.
 2. Keep the repository's guide and incorporate the rendered service convention
    section. Keep local Renovate configuration and extend the shared
    `github>jlapenna/repo-tools//renovate-preset`.
