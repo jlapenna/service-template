@@ -25,5 +25,3 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: ./.github/actions/gitleaks
-        with:
-          version: '8.30.1'

@@ -82,10 +82,6 @@ shared_gitleaks:
   type: bool
   default: true
   help: Use the standard Gitleaks scanner?
-gitleaks_version:
-  type: str
-  default: '8.30.1'
-  when: '[[ shared_gitleaks ]]'
 check_runner:
   type: str
   default: ubuntu-slim
