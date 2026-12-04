@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  render:
+    name: Validate template
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: jlapenna/agent-lcars/.github/actions/setup-repo-checks@main
+        with:
+          tool: actionlint
+      - name: Render both modes and validate the generated workflows
+        run: |
+          set -euo pipefail
+          for mode in container client; do
+            result="$RUNNER_TEMP/copier-$mode"
+            if [ "$mode" = container ]; then
+              uvx copier copy --defaults --vcs-ref HEAD \
+                -d service_name=example -d runtime_image=node:26-slim \
+                -d ci_workflow=Build -d check_runner=example-ci \
+                -d dockerfile=custom/Dockerfile . "$result"
+              test -f "$result/Dockerfile"
+              grep -Fx 'name: "Build"' "$result/.github/workflows/ci.yml"
+              grep -Fx '    workflows: ["Build"]' "$result/.github/workflows/publish.yml"
+              if grep -q '^[[:space:]]*dockerfile:' "$result/.github/workflows/publish.yml"; then
+                echo "Scaffolded publisher must use the generated root Dockerfile." >&2
+                exit 1
+              fi
+              for check in gitleaks ruleset; do
+                grep -Fq "'ubuntu-slim' || 'example-ci'" "$result/.github/workflows/$check.yml"
+              done
+            else
+              uvx copier copy --defaults --vcs-ref HEAD \
+                -d service_name=example -d deploys_container=false . "$result"
+              test ! -e "$result/Dockerfile"
+              test ! -e "$result/.github/workflows/publish.yml"
+            fi
+            test -s "$result/.copier-answers.yml"
+            test "$(readlink "$result/CLAUDE.md")" = AGENTS.md
+            git -C "$result" init -q
+            (cd "$result" && actionlint)
+          done

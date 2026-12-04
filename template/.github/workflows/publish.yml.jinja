@@ -1,0 +1,31 @@
+# Managed by Copier.
+name: [[ publish_name | tojson ]]
+
+on:
+  workflow_run:
+    workflows: [[ [ci_workflow] | tojson ]]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  service:
+    uses: jlapenna/service-template/.github/workflows/service-publish.yml@main
+    with:
+      image: [[ registry_image | tojson ]]
+      deploy-target: [[ deploy_target | tojson ]]
+      runner: [[ publish_runner | tojson ]]
+{% if not scaffold_application and dockerfile != 'Dockerfile' %}
+      dockerfile: [[ dockerfile | tojson ]]
+{% endif %}
+{% if publish_timeout != 120 %}
+      publish-timeout: [[ publish_timeout ]]
+{% endif %}
+{% if confirm_dispatch %}
+      confirm-dispatch: true
+{% endif %}
+    secrets:
+      AGENT_LCARS_PRIVATE_KEY: ${{ secrets.AGENT_LCARS_PRIVATE_KEY }}
