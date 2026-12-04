@@ -2,8 +2,9 @@ name: Scan Git history with Gitleaks
 description: Check out the full repository history and run the fleet secret scanner.
 inputs:
   version:
-    description: Gitleaks engine version with reviewed archive digests.
-    required: true
+    description: Gitleaks version for existing callers that already pass one.
+    required: false
+    default: '8.30.1'
 runs:
   using: composite
   steps:
