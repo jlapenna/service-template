@@ -6,6 +6,10 @@ for the production contract. The shared publish workflow, Gitleaks action and
 Terraform action run from this repository's `main`. Repository validation and
 auto-merge use Agent LCARS's published workflows.
 
+Automatic publishing follows successful CI for the current `main` revision.
+Manual dispatch from `main` is available for operator recovery without a
+successful CI run.
+
 ## New repository
 
 ```sh
@@ -21,6 +25,7 @@ for a client repository that shares the repository checks.
 
 1. Render with the existing workflow names, runner labels and deployment inputs.
    Set `scaffold_application=false` to keep the application's Dockerfile and CI.
+   Set `dockerfile` if the existing Dockerfile uses a custom path.
 2. Keep the repository's guide and incorporate the rendered service convention
    section. Keep local Renovate configuration and extend the shared
    `github>jlapenna/repo-tools//renovate-preset`.

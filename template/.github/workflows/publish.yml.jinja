@@ -18,7 +18,7 @@ jobs:
       image: [[ registry_image | tojson ]]
       deploy-target: [[ deploy_target | tojson ]]
       runner: [[ publish_runner | tojson ]]
-{% if dockerfile != 'Dockerfile' %}
+{% if not scaffold_application and dockerfile != 'Dockerfile' %}
       dockerfile: [[ dockerfile | tojson ]]
 {% endif %}
 {% if publish_timeout != 120 %}
