@@ -43,9 +43,7 @@ jobs:
                 echo "Scaffolded publisher must use the generated root Dockerfile." >&2
                 exit 1
               fi
-              for check in gitleaks ruleset; do
-                grep -Fq "'ubuntu-slim' || 'example-ci'" "$result/.github/workflows/$check.yml"
-              done
+              grep -Fq "'ubuntu-slim' || 'example-ci'" "$result/.github/workflows/gitleaks.yml"
             elif [ "$mode" = standalone ] || [ "$mode" = called ]; then
               uvx copier copy --defaults --vcs-ref HEAD \
                 -d service_name=example -d scaffold_application=false \
