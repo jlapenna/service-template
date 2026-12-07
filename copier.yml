@@ -9,7 +9,6 @@ _exclude:
   - "{% if not deploys_container or image_check == 'none' %}.github/workflows/image.yml{% endif %}"
   - "{% if not deploys_container or not scaffold_application %}.github/workflows/ci.yml{% endif %}"
   - "{% if not deploys_container or not scaffold_application %}Dockerfile{% endif %}"
-  - "{% if not standalone_ruleset %}.github/workflows/ruleset.yml{% endif %}"
   - "{% if not shared_gitleaks %}.github/workflows/gitleaks.yml{% endif %}"
 _skip_if_exists:
   - CLAUDE.md
@@ -76,10 +75,6 @@ ci_workflow:
   type: str
   default: CI
   help: Name of the generated or existing CI workflow.
-standalone_ruleset:
-  type: bool
-  default: true
-  help: Own ruleset validation in its own workflow?
 shared_gitleaks:
   type: bool
   default: true
@@ -87,16 +82,16 @@ shared_gitleaks:
 check_runner:
   type: str
   default: ubuntu-slim
-  help: Runner for ruleset validation, secret scanning and auto-merge.
+  help: Runner for secret scanning and auto-merge.
 fork_check_runner:
   type: str
   default: ubuntu-slim
-  help: GitHub-hosted fallback for the two checks on fork pull requests.
+  help: GitHub-hosted fallback for the secret scan on fork pull requests.
 validation_runner:
   type: str
   default: ''
   help: Override the hosted LCARS repository-validation runner.
 automerge_workflows:
   type: yaml
-  default: "[[ ([ci_workflow, 'validate', 'gitleaks'] + (['ruleset'] if standalone_ruleset else [])) | tojson ]]"
+  default: "[[ [ci_workflow, 'validate', 'gitleaks'] | tojson ]]"
   help: Workflow names whose successful completion triggers LCARS reconciliation.

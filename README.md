@@ -18,9 +18,10 @@ successful CI run.
 copier copy https://github.com/jlapenna/service-template.git /path/to/repo
 ```
 
-Fill in the application-specific CI steps, image build and entry point, add the
-repository-owned Terraform ruleset, and provision the existing Homelab service
-and publish lane through their owning workflows. Set `deploys_container=false`
+Fill in the application-specific CI steps, image build and entry point, declare
+the repository's Protect main ruleset in Homelab (`terraform/README.md` there),
+and provision the existing Homelab service and publish lane through their
+owning workflows. Set `deploys_container=false`
 for a client repository that shares the repository checks.
 
 ## Existing repository
