@@ -71,6 +71,11 @@ image_check:
   default: none
   when: '[[ deploys_container ]]'
   help: Preserve a separate PR image build, either self-triggered or called from CI?
+image_check_runner:
+  type: str
+  default: '[[ service_name ]]-image-ci'
+  when: "[[ deploys_container and (scaffold_application or image_check != 'none') ]]"
+  help: Homelab image check lane. Use ubuntu-latest only for a public repository.
 ci_workflow:
   type: str
   default: CI

@@ -5,15 +5,14 @@ name: image
 on:
   workflow_call:
 {% else %}
+# publish.yml builds main's image, so this checks pull requests only.
 on:
-  push:
-    branches: [main]
   pull_request:
   workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: true
 {% endif %}
 
 permissions:
@@ -22,12 +21,17 @@ permissions:
 jobs:
   image:
     name: Build service image
+{% if image_check_runner == 'ubuntu-latest' %}
     runs-on: ubuntu-latest
+{% else %}
+    # The repository's Homelab image check lane. Fork pull requests never
+    # reach a self-hosted runner.
+    runs-on: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork) && 'ubuntu-latest' || '[[ image_check_runner ]]' }}
+{% endif %}
     timeout-minutes: 30
     steps:
       - uses: jlapenna/service-template/.github/actions/check-image@main
-        with:
-          image: [[ (service_name ~ ':verify') | tojson ]]
 {% if not scaffold_application and dockerfile != 'Dockerfile' %}
+        with:
           dockerfile: [[ dockerfile | tojson ]]
 {% endif %}

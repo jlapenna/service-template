@@ -1,21 +1,38 @@
 name: Build a service image for CI
-description: Verify the service Dockerfile with the current revision as its source.
+description: >-
+  Build the service Dockerfile at the current revision and, with a smoke
+  script, run the built image. Publishes nothing and needs no Docker daemon,
+  so it runs on a Homelab image lane as well as on a GitHub-hosted runner.
 inputs:
   image:
-    description: Local image tag for this build.
-    required: true
+    description: Unused. Kept for callers that still name a local image tag.
+    default: ""
   dockerfile:
     description: Dockerfile path relative to the repository root.
     default: Dockerfile
+  targets:
+    description: Extra Dockerfile stages to build first, such as a test stage.
+    default: ""
+  smoke:
+    description: >-
+      Executable in the repository that runs inside the built image, as the
+      image's user and without a network. It receives the revision, then the
+      image's entry point and default command. See check-image.sh.
+    default: ""
 runs:
   using: composite
   steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
-    - name: Build the image
+    - name: Build and check the image
       shell: bash
       env:
-        IMAGE: ${{ inputs.image }}
         DOCKERFILE: ${{ inputs.dockerfile }}
-      run: docker build --build-arg "SOURCE_REVISION=${GITHUB_SHA}" -f "$DOCKERFILE" -t "$IMAGE" .
+        TARGETS: ${{ inputs.targets }}
+        SMOKE: ${{ inputs.smoke }}
+        # A Homelab image lane runs BuildKit beside the job on this address.
+        BUILDKIT_ADDRESS: ${{ runner.environment == 'self-hosted' && 'tcp://127.0.0.1:1234' || '' }}
+      run: |
+        "$GITHUB_ACTION_PATH/check-image.sh" --revision "$GITHUB_SHA" \
+          --dockerfile "$DOCKERFILE" --targets "$TARGETS" --smoke "$SMOKE"

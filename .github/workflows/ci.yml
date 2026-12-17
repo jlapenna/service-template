@@ -44,6 +44,7 @@ jobs:
                 exit 1
               fi
               grep -Fq "'ubuntu-slim' || 'example-ci'" "$result/.github/workflows/gitleaks.yml"
+              grep -Fq "'ubuntu-latest' || 'example-image-ci'" "$result/.github/workflows/ci.yml"
             elif [ "$mode" = standalone ] || [ "$mode" = called ]; then
               uvx copier copy --defaults --vcs-ref HEAD \
                 -d service_name=example -d scaffold_application=false \
@@ -52,6 +53,7 @@ jobs:
               test ! -e "$result/.github/workflows/ci.yml"
               grep -Fx '      dockerfile: "custom/Dockerfile"' "$result/.github/workflows/publish.yml"
               grep -Fx '    name: Build service image' "$result/.github/workflows/image.yml"
+              grep -Fq "'ubuntu-latest' || 'example-image-ci'" "$result/.github/workflows/image.yml"
               if [ "$mode" = called ]; then
                 grep -Fx '  workflow_call:' "$result/.github/workflows/image.yml"
               else
@@ -100,3 +102,14 @@ jobs:
           cat "$RUNNER_TEMP/copier-drift.log"
           grep -Fx '  AGENTS.md (service-template section differs)' "$RUNNER_TEMP/copier-drift.log"
           grep -Fx '  .github/workflows/publish.yml (missing)' "$RUNNER_TEMP/copier-drift.log"
+
+  check-image:
+    name: Verify the image check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check a fixture image and reject broken ones
+        run: .github/actions/check-image/test.sh
