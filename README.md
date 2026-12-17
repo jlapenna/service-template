@@ -31,12 +31,36 @@ for a client repository that shares the repository checks.
    Set `dockerfile` if the existing Dockerfile uses a custom path. Use
    `image_check=standalone` for an existing standalone image check or
    `image_check=called` if CI calls it and requires its result.
+   Its job runs on the repository's Homelab
+   [image check lane](https://github.com/jlapenna/homelab/blob/main/docs/k3s.md#image-check-lanes),
+   `<service>-image-ci` by default. Deploy that lane before merging the
+   workflow, or its jobs wait for a runner that does not exist. A public
+   repository sets `image_check_runner=ubuntu-latest`, where minutes are free.
 2. Keep the repository's guide and incorporate the rendered service convention
    section. Keep local Renovate configuration and extend the shared
    `github>jlapenna/repo-tools//renovate-preset`.
 3. Commit `.copier-answers.yml` with the rendered changes. Check the pull
    request's job names against the repository ruleset and verify publication
    and deployment on the main revision after adoption.
+
+## Image checks
+
+[`check-image`](.github/actions/check-image/action.yml) builds the Dockerfile
+at the pull request's revision. `targets` builds extra stages first, such as
+one that runs the unit tests. `smoke` names a script to run inside the built
+image. The check publishes nothing and needs only BuildKit, because the
+Homelab lanes have no Docker daemon: do not add `docker run` or `docker build`
+steps to a private repository's workflows.
+
+Run the same check on a workstation from the service repository, after
+committing:
+
+```sh
+/path/to/service-template/.github/actions/check-image/check-image.sh --smoke test/smoke-image.py
+```
+
+The header of [`check-image.sh`](.github/actions/check-image/check-image.sh)
+describes what the smoke script receives.
 
 Every main revision that passes template validation receives a version tag. Renovate uses the answers file
 to run `copier update` and send template updates through the consumer's existing

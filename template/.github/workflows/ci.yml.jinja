@@ -16,12 +16,16 @@ concurrency:
 jobs:
   build:
     name: Build service image
+{% if image_check_runner == 'ubuntu-latest' %}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+{% else %}
+    # The repository's Homelab image check lane: BuildKit, no Docker daemon.
+    # Fork pull requests never reach a self-hosted runner.
+    runs-on: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork) && 'ubuntu-latest' || '[[ image_check_runner ]]' }}
+{% endif %}
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      # Add the service's lint, test and build steps.
-      - name: Build the image
-        run: docker build --build-arg "SOURCE_REVISION=$GITHUB_SHA" .
+      # Run the service's lint and tests in their own job or in a Dockerfile
+      # stage named in `targets`. Set `smoke` to a script that starts the
+      # image's command and checks /healthz.
+      - uses: jlapenna/service-template/.github/actions/check-image@main
