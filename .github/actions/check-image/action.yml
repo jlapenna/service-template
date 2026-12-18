@@ -17,7 +17,13 @@ inputs:
     description: >-
       Executable in the repository that runs inside the built image, as the
       image's user and without a network. It receives the revision, then the
-      image's entry point and default command. See check-image.sh.
+      image's entry point and default command. The image's files are
+      read-only to it. See check-image.sh.
+    default: ""
+  writable:
+    description: >-
+      Paths in the image that stay writable to the smoke script, such as the
+      state folder Homelab mounts. Everything else but /tmp is read-only.
     default: ""
 runs:
   using: composite
@@ -31,8 +37,10 @@ runs:
         DOCKERFILE: ${{ inputs.dockerfile }}
         TARGETS: ${{ inputs.targets }}
         SMOKE: ${{ inputs.smoke }}
+        WRITABLE: ${{ inputs.writable }}
         # A Homelab image lane runs BuildKit beside the job on this address.
         BUILDKIT_ADDRESS: ${{ runner.environment == 'self-hosted' && 'tcp://127.0.0.1:1234' || '' }}
       run: |
         "$GITHUB_ACTION_PATH/check-image.sh" --revision "$GITHUB_SHA" \
-          --dockerfile "$DOCKERFILE" --targets "$TARGETS" --smoke "$SMOKE"
+          --dockerfile "$DOCKERFILE" --targets "$TARGETS" --smoke "$SMOKE" \
+          --writable "$WRITABLE"
