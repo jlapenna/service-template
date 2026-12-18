@@ -3,7 +3,7 @@
 # optionally run a smoke script inside it.
 #
 #   check-image.sh [--revision SHA] [--dockerfile PATH] [--targets "a b"]
-#                  [--smoke PATH]
+#                  [--smoke PATH] [--writable "/path /path"]
 #
 # Run it from the repository root. BUILDKIT_ADDRESS selects a BuildKit daemon;
 # without it the current Buildx builder is used, so the same command works on
@@ -17,8 +17,14 @@
 #
 #   revision=$1; shift; "$@" & ...
 #
-# A build step cannot make the image's own filesystem read-only. Homelab runs
-# the container read-only and refuses a deploy whose /healthz does not answer.
+# The image's files are read-only to the smoke script, as they are in the
+# container Homelab runs: every top-level directory of the image is mounted
+# read-only over itself. /tmp stays writable. So does each path in --writable,
+# for a state folder the image creates at the path Homelab mounts; writes
+# there are discarded. Two gaps remain, because a build step cannot mount the
+# root itself: a new entry directly under / can still be created, and /etc
+# stays as the image has it, since the builder puts its hosts and resolver
+# files there.
 set -euo pipefail
 
 die() {
@@ -30,12 +36,14 @@ revision="$(git rev-parse HEAD)"
 dockerfile=Dockerfile
 targets=""
 smoke=""
+writable=""
 while (($#)); do
   case "$1" in
     --revision) revision="${2:?}"; shift 2 ;;
     --dockerfile) dockerfile="${2:?}"; shift 2 ;;
     --targets) targets="${2-}"; shift 2 ;;
     --smoke) smoke="${2-}"; shift 2 ;;
+    --writable) writable="${2-}"; shift 2 ;;
     *) die "unknown argument: $1" ;;
   esac
 done
@@ -78,9 +86,35 @@ if [[ -n "$smoke" ]]; then
   command="$(jq -cn --arg smoke "/checkout/$smoke" --arg revision "$revision" \
     --argjson entrypoint "$(exec_form ENTRYPOINT)" --argjson cmd "$(exec_form CMD)" \
     '[$smoke, $revision] + $entrypoint + $cmd')"
+  # The image's top-level entries, without their contents.
+  mkdir "$work/empty"
+  printf 'FROM scratch\nCOPY --from=image --exclude=*/** / /\n' >"$work/Dockerfile.top"
+  jq --arg work "$work" '
+    {target: {image: .target.image,
+      top: {context: ($work + "/empty"), dockerfile: ($work + "/Dockerfile.top"),
+        contexts: {image: "target:image"},
+        output: ["type=local,dest=" + $work + "/top"]}}}' "$work/bake.json" >"$work/top.json"
+  docker buildx bake --allow="fs=$work" --progress plain --file "$work/top.json" top
+  mounts=""
+  shopt -s nullglob dotglob
+  for entry in "$work/top"/*; do
+    name="${entry##*/}"
+    [[ -d "$entry" && ! -L "$entry" ]] || continue
+    case "$name" in dev | proc | sys | tmp | etc | checkout | fixture) continue ;; esac
+    [[ "$name" =~ ^[A-Za-z0-9._+-]+$ ]] || die "cannot mount the image's /${name} read-only"
+    # A writable top-level directory gets its own mount below.
+    [[ " ${writable//,/ } " != *" /${name} "* ]] || continue
+    mounts+=" --mount=type=bind,from=image,source=/${name},target=/${name}"
+  done
+  shopt -u nullglob dotglob
+  for path in ${writable//,/ }; do
+    [[ "$path" =~ ^(/[A-Za-z0-9._+-]+)+$ ]] ||
+      die "--writable takes absolute paths in the image, not ${path}"
+    mounts+=" --mount=type=bind,from=image,source=${path},target=${path},rw"
+  done
   cat >"$work/Dockerfile" <<EOF
 FROM image
-RUN --network=none --mount=type=bind,from=checkout,target=/checkout --mount=type=tmpfs,target=/fixture ${command}
+RUN --network=none${mounts} --mount=type=bind,from=checkout,target=/checkout --mount=type=tmpfs,target=/fixture ${command}
 EOF
   jq --arg work "$work" '
     .target.smoke = {context: $work, dockerfile: ($work + "/Dockerfile"),
@@ -90,5 +124,5 @@ EOF
   mv "$work/smoke.json" "$work/bake.json"
 fi
 
-docker buildx bake --allow="fs.read=$work" --progress plain --file "$work/bake.json"
+docker buildx bake --allow="fs=$work" --progress plain --file "$work/bake.json"
 echo "Checked the image for ${revision}${smoke:+, including ${smoke}}."

@@ -48,7 +48,9 @@ for a client repository that shares the repository checks.
 [`check-image`](.github/actions/check-image/action.yml) builds the Dockerfile
 at the pull request's revision. `targets` builds extra stages first, such as
 one that runs the unit tests. `smoke` names a script to run inside the built
-image. The check publishes nothing and needs only BuildKit, because the
+image. The image's files are read-only to it, as they are in the container
+Homelab runs; `writable` names the paths that stay writable, such as a state
+folder the image creates. The check publishes nothing and needs only BuildKit, because the
 Homelab lanes have no Docker daemon: do not add `docker run` or `docker build`
 steps to a private repository's workflows.
 
