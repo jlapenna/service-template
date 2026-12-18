@@ -73,7 +73,9 @@ jobs:
 
   deploy:
     needs: publish
-    runs-on: ubuntu-latest
+    # The publish lane admits every job of this workflow on main, so the
+    # request needs no GitHub-hosted runner.
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 5
     steps:
       - name: Mint a Homelab dispatch token
