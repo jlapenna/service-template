@@ -7,13 +7,17 @@ on:
         description: Result of the repository validation job.
         type: string
         required: true
+      runs-on:
+        description: JSON array of runner labels, as repo-validation.yml takes it.
+        type: string
+        default: '["ubuntu-slim"]'
 
 permissions: {}
 
 jobs:
   validate:
     name: repository validation
-    runs-on: ubuntu-slim
+    runs-on: ${{ fromJSON(inputs.runs-on) }}
     timeout-minutes: 5
     permissions:
       contents: read

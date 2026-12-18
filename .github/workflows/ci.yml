@@ -35,6 +35,7 @@ jobs:
               uvx copier copy --defaults --vcs-ref HEAD \
                 -d service_name=example -d runtime_image=node:26-slim \
                 -d ci_workflow=Build -d check_runner=example-ci \
+                -d validation_runner=example-ci \
                 -d dockerfile=custom/Dockerfile . "$result"
               test -f "$result/Dockerfile"
               grep -Fx 'name: "Build"' "$result/.github/workflows/ci.yml"
@@ -43,8 +44,10 @@ jobs:
                 echo "Scaffolded publisher must use the generated root Dockerfile." >&2
                 exit 1
               fi
-              grep -Fq "'ubuntu-slim' || 'example-ci'" "$result/.github/workflows/gitleaks.yml"
-              grep -Fq "'ubuntu-latest' || 'example-image-ci'" "$result/.github/workflows/ci.yml"
+              grep -Fq "github.event.pull_request.head.repo.full_name == github.repository) && 'example-ci' || 'ubuntu-slim'" "$result/.github/workflows/gitleaks.yml"
+              grep -Fq "github.event.pull_request.head.repo.full_name == github.repository) && 'example-image-ci' || 'ubuntu-latest'" "$result/.github/workflows/ci.yml"
+              # Repository validation and the template check both take the lane.
+              test "$(grep -Fc "github.event.pull_request.head.repo.full_name == github.repository) && '[\"example-ci\"]' || '[\"ubuntu-slim\"]'" "$result/.github/workflows/validate.yml")" = 2
             elif [ "$mode" = standalone ] || [ "$mode" = called ]; then
               uvx copier copy --defaults --vcs-ref HEAD \
                 -d service_name=example -d scaffold_application=false \
@@ -53,7 +56,7 @@ jobs:
               test ! -e "$result/.github/workflows/ci.yml"
               grep -Fx '      dockerfile: "custom/Dockerfile"' "$result/.github/workflows/publish.yml"
               grep -Fx '    name: Build service image' "$result/.github/workflows/image.yml"
-              grep -Fq "'ubuntu-latest' || 'example-image-ci'" "$result/.github/workflows/image.yml"
+              grep -Fq "github.event.pull_request.head.repo.full_name == github.repository) && 'example-image-ci' || 'ubuntu-latest'" "$result/.github/workflows/image.yml"
               if [ "$mode" = called ]; then
                 grep -Fx '  workflow_call:' "$result/.github/workflows/image.yml"
               else

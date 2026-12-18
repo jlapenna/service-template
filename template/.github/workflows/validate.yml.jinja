@@ -19,7 +19,8 @@ jobs:
     uses: jlapenna/agent-lcars/.github/workflows/repo-validation.yml@main # latest
 {% if validation_runner %}
     with:
-      runs-on: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork) && '["ubuntu-slim"]' || '[[ [validation_runner] | tojson ]]' }}
+      # Only this repository's own branches reach its Homelab lane.
+      runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && '[[ [validation_runner] | tojson ]]' || '["ubuntu-slim"]' }}
 {% endif %}
 
   # Keep the required check "validate / repository validation" for both jobs.
@@ -29,3 +30,6 @@ jobs:
     uses: jlapenna/service-template/.github/workflows/template-validation.yml@main
     with:
       repository-validation: ${{ needs.repository.result }}
+{% if validation_runner %}
+      runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && '[[ [validation_runner] | tojson ]]' || '["ubuntu-slim"]' }}
+{% endif %}

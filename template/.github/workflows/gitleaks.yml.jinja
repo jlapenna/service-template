@@ -21,7 +21,7 @@ jobs:
 {% if check_runner == fork_check_runner %}
     runs-on: [[ check_runner | tojson ]]
 {% else %}
-    runs-on: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork) && '[[ fork_check_runner ]]' || '[[ check_runner ]]' }}
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && '[[ check_runner ]]' || '[[ fork_check_runner ]]' }}
 {% endif %}
     timeout-minutes: 10
     steps:
