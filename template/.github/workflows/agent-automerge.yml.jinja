@@ -19,11 +19,13 @@ on:
   # Reconciliation repairs an arm missed by event delivery.
   push:
     branches: [main]
-  # Every workflow that posts checks on a PR head: a PR turns green when the
-  # last one succeeds. The reusable admits only successful same-repository
-  # pull_request runs.
+  # A PR turns green when the last workflow posting checks on its head
+  # succeeds. Every workflow but this one is subscribed, so a new check
+  # workflow needs no change here; the reusable admits only successful
+  # same-repository pull_request runs, and main-branch runs start none.
   workflow_run:
-    workflows: [[ automerge_workflows | tojson ]]
+    workflows: ['**', '!Agent PR Auto-Merge']
+    branches-ignore: [main]
     types: [completed]
   # Daily backstop, not a poll: an arm event lost to an Actions outage or a
   # transiently failed sweep emits no subscribable event.
@@ -52,7 +54,11 @@ concurrency:
 
 jobs:
   automerge:
+{% if agent_lcars_ref == 'main' %}
     uses: jlapenna/agent-lcars/.github/workflows/agent-automerge-reusable.yml@main # latest
+{% else %}
+    uses: jlapenna/agent-lcars/.github/workflows/agent-automerge-reusable.yml@[[ agent_lcars_ref ]] # main
+{% endif %}
     with:
       bot-logins: ${{ vars.AGENT_BOT_LOGINS }}
       fleet-login: ${{ vars.AGENT_FLEET_LOGIN }}

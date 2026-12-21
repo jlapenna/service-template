@@ -76,6 +76,34 @@ jobs:
             git -C "$result" init -q
             (cd "$result" && actionlint)
           done
+      - name: Render the auto-merge-only profile
+        run: |
+          set -euo pipefail
+          only="$RUNNER_TEMP/copier-automerge"
+          pinned="$RUNNER_TEMP/copier-automerge-pinned"
+          caller=.github/workflows/agent-automerge.yml
+          uvx copier copy --defaults --vcs-ref HEAD \
+            -d service_name=example -d automerge_only=true \
+            -d check_runner=example-ci . "$only"
+          test "$(cd "$only" && find . -type f -o -type l | sort | paste -sd ' ')" = "./.copier-answers.yml ./$caller"
+          # A service and an auto-merge-only repository on the same runner
+          # render the same caller, whatever their CI workflow is named.
+          cmp "$RUNNER_TEMP/copier-container/$caller" "$only/$caller"
+          sha=0123456789abcdef0123456789abcdef01234567
+          uvx copier copy --defaults --vcs-ref HEAD \
+            -d service_name=example -d automerge_only=true \
+            -d check_runner=example-ci -d agent_lcars_ref="$sha" . "$pinned"
+          grep -Fx "    uses: jlapenna/agent-lcars/.github/workflows/agent-automerge-reusable.yml@$sha # main" "$pinned/$caller"
+          test "$(diff "$only/$caller" "$pinned/$caller" | grep -c '^[<>]')" = 2
+          if uvx copier copy --defaults --vcs-ref HEAD \
+            -d service_name=example -d automerge_only=true \
+            -d agent_lcars_ref=v1 . "$RUNNER_TEMP/copier-bad-ref" 2>/dev/null; then
+            echo 'agent_lcars_ref accepted a ref that is neither main nor a commit SHA.' >&2
+            exit 1
+          fi
+          git -C "$only" init -q
+          (cd "$only" && actionlint)
+
       - name: Verify the Copier conformance gate
         run: |
           set -euo pipefail
