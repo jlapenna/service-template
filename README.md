@@ -43,6 +43,33 @@ for a client repository that shares the repository checks.
    request's job names against the repository ruleset and verify publication
    and deployment on the main revision after adoption.
 
+## Auto-merge caller
+
+This template is the only source of every fleet repository's
+`.github/workflows/agent-automerge.yml`, the thin caller of Agent LCARS'
+`agent-automerge-reusable.yml`. Every repository renders the same file. It
+subscribes to every workflow but itself, so adding a check workflow needs no
+caller change. Two answers may differ:
+
+- `check_runner`: the runner lane, because each private repository's glue
+  runs on its own Homelab lane and public repositories use GitHub-hosted
+  runners.
+- `agent_lcars_ref`: `main`, or a full commit SHA for a repository that pins
+  the reusable workflow, as Homelab does for its control-plane runner. Renovate
+  must move that answer and the caller's `uses:` pin in the same pull request.
+
+A repository whose validation, secret scan and guide are its own renders only
+the caller:
+
+```sh
+copier copy -d service_name=NAME -d automerge_only=true -d check_runner=LANE \
+  https://github.com/jlapenna/service-template.git /path/to/repo
+```
+
+Commit `.copier-answers.yml` with the caller. Renovate's `copier update` then
+delivers template changes, and Agent LCARS repository validation fails on
+drift.
+
 ## Image checks
 
 [`check-image`](.github/actions/check-image/action.yml) builds the Dockerfile
