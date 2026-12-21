@@ -108,6 +108,21 @@ jobs:
           grep -Fx '  AGENTS.md (service-template section differs)' "$RUNNER_TEMP/copier-drift.log"
           grep -Fx '  .github/workflows/publish.yml (missing)' "$RUNNER_TEMP/copier-drift.log"
 
+          # A pin to a release that still rendered the auto-merge caller leaves
+          # it to repo-adopt: a different caller is not template drift.
+          git -C "$GITHUB_WORKSPACE" fetch -q --depth=1 origin tag v1.0.20
+          legacy="$RUNNER_TEMP/copier-legacy"
+          uvx copier copy --defaults --vcs-ref v1.0.20 \
+            -d service_name=example -d deploys_container=false \
+            "$GIT_CONFIG_VALUE_0" "$legacy"
+          cd "$legacy"
+          test -f .github/workflows/agent-automerge.yml
+          printf '# Managed by repo-adopt\n' > .github/workflows/agent-automerge.yml
+          git init -q
+          git add .
+          git commit -qm 'Hand the caller to repo-adopt'
+          uv run --no-project "$check"
+
   check-image:
     name: Verify the image check
     runs-on: ubuntu-latest

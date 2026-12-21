@@ -17,6 +17,10 @@ from copier.errors import UserMessageError
 
 ANSWERS = ".copier-answers.yml"
 SOURCE = "https://github.com/jlapenna/service-template"
+# repo-adopt (jlapenna/repo-tools) owns these in every repository; earlier
+# template releases rendered the caller, so a pin to one of them must not
+# claim it.
+REPO_ADOPT_OWNED = {".github/workflows/agent-automerge.yml"}
 BEGIN = b"<!-- service-template:begin -->\n"
 END = b"<!-- service-template:end -->\n"
 
@@ -40,6 +44,8 @@ def compare(render, tracked, answers):
         if render.match_skip(path) or (not rendered.is_symlink() and rendered.is_dir()):
             continue
         name = path.as_posix()
+        if name in REPO_ADOPT_OWNED:
+            continue
         entry = tracked.get(name)
         if not entry:
             drift.append(f"{name} (missing)")
