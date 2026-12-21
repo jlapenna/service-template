@@ -1,8 +1,0 @@
-default_install_hook_types: [pre-commit, pre-push]
-
-repos:
-  - repo: https://github.com/jlapenna/repo-tools
-    rev: 123af3864a0e45abbc1bdfd2097dbb60044c11b1
-    hooks:
-      - id: repo-require-worktree
-      - id: repo-require-worktree-push
