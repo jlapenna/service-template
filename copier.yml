@@ -5,15 +5,9 @@ _envops:
   variable_end_string: ']]'
   trim_blocks: true
 _exclude:
-  # An auto-merge-only repository renders the caller and the answers file and
-  # nothing else, including files added to this template later.
-  - "{% if automerge_only %}/*{% endif %}"
-  - "{% if automerge_only %}!/.github{% endif %}"
-  - "{% if automerge_only %}/.github/*{% endif %}"
-  - "{% if automerge_only %}!/.github/workflows{% endif %}"
-  - "{% if automerge_only %}/.github/workflows/*{% endif %}"
-  - "{% if automerge_only %}!/.github/workflows/agent-automerge.yml{% endif %}"
-  - "{% if automerge_only %}!/[[ _copier_conf.answers_file ]]{% endif %}"
+  # repo-adopt (jlapenna/repo-tools) owns the Agent LCARS auto-merge caller in
+  # every repository; excluding the path keeps copier update from deleting it.
+  - .github/workflows/agent-automerge.yml
   - "{% if not deploys_container %}.github/workflows/publish.yml{% endif %}"
   - "{% if not deploys_container or image_check == 'none' %}.github/workflows/image.yml{% endif %}"
   - "{% if not deploys_container or not scaffold_application %}.github/workflows/ci.yml{% endif %}"
@@ -28,16 +22,9 @@ _skip_if_exists:
 service_name:
   type: str
   help: Repository or service name.
-automerge_only:
-  type: bool
-  default: false
-  help: >-
-    Render only the Agent LCARS auto-merge caller, for a repository whose
-    validation, secret scanning and guide are its own?
 deploys_container:
   type: bool
-  default: '[[ not automerge_only ]]'
-  when: '[[ not automerge_only ]]'
+  default: true
   help: Does this repository own a Homelab container image?
 scaffold_application:
   type: bool
@@ -94,32 +81,21 @@ image_check_runner:
   help: Homelab image check lane. Use ubuntu-latest only for a public repository.
 ci_workflow:
   type: str
-  when: '[[ not automerge_only ]]'
   default: CI
   help: Name of the generated or existing CI workflow.
 shared_gitleaks:
   type: bool
-  when: '[[ not automerge_only ]]'
   default: true
   help: Use the standard Gitleaks scanner?
 check_runner:
   type: str
   default: ubuntu-slim
-  help: Runner for secret scanning and auto-merge.
+  help: Runner for secret scanning.
 fork_check_runner:
   type: str
-  when: '[[ not automerge_only ]]'
   default: ubuntu-slim
   help: GitHub-hosted fallback for the secret scan on fork pull requests.
 validation_runner:
   type: str
-  when: '[[ not automerge_only ]]'
   default: ''
   help: Override the hosted LCARS repository-validation runner.
-agent_lcars_ref:
-  type: str
-  default: main
-  validator: "[[ '' if agent_lcars_ref == 'main' or (agent_lcars_ref | length == 40 and not agent_lcars_ref.strip('0123456789abcdef')) else 'Use main or a full commit SHA.' ]]"
-  help: >-
-    Agent LCARS revision of the auto-merge reusable workflow. A full commit
-    SHA pins it; Renovate must then move this answer and the caller together.

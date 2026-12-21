@@ -3,8 +3,12 @@
 Use Copier for the shared repository files and the repo-tools
 [service-repo skill](https://github.com/jlapenna/repo-tools/blob/main/plugins/repo-tools/skills/service-repo/SKILL.md)
 for the production contract. The shared publish workflow, Gitleaks action and
-Terraform action run from this repository's `main`. Repository validation and
-auto-merge use Agent LCARS's published workflows. The public publish workflow
+Terraform action run from this repository's `main`. Repository validation
+uses Agent LCARS's published workflow. The Agent LCARS auto-merge caller is not
+part of this template: `repo-adopt --with agent-automerge` from
+[repo-tools](https://github.com/jlapenna/repo-tools) owns it in every
+repository, and the template excludes its path so `copier update` leaves it
+alone. The public publish workflow
 supports both public and private callers. Homelab owns the publisher runner,
 the build and promotion script, and the health-gated deploy controller.
 
@@ -21,7 +25,9 @@ copier copy https://github.com/jlapenna/service-template.git /path/to/repo
 Fill in the application-specific CI steps, image build and entry point, declare
 the repository's Protect main ruleset in Homelab (`terraform/README.md` there),
 and provision the existing Homelab service and publish lane through their
-owning workflows. Set `deploys_container=false`
+owning workflows. Add the auto-merge caller with
+`repo-adopt --with agent-automerge --automerge-runner <lane>` from repo-tools
+v5.3.0 or later. Set `deploys_container=false`
 for a client repository that shares the repository checks.
 
 ## Existing repository
@@ -42,33 +48,6 @@ for a client repository that shares the repository checks.
 3. Commit `.copier-answers.yml` with the rendered changes. Check the pull
    request's job names against the repository ruleset and verify publication
    and deployment on the main revision after adoption.
-
-## Auto-merge caller
-
-This template is the only source of every fleet repository's
-`.github/workflows/agent-automerge.yml`, the thin caller of Agent LCARS'
-`agent-automerge-reusable.yml`. Every repository renders the same file. It
-subscribes to every workflow but itself, so adding a check workflow needs no
-caller change. Two answers may differ:
-
-- `check_runner`: the runner lane, because each private repository's glue
-  runs on its own Homelab lane and public repositories use GitHub-hosted
-  runners.
-- `agent_lcars_ref`: `main`, or a full commit SHA for a repository that pins
-  the reusable workflow, as Homelab does for its control-plane runner. Renovate
-  must move that answer and the caller's `uses:` pin in the same pull request.
-
-A repository whose validation, secret scan and guide are its own renders only
-the caller:
-
-```sh
-copier copy -d service_name=NAME -d automerge_only=true -d check_runner=LANE \
-  https://github.com/jlapenna/service-template.git /path/to/repo
-```
-
-Commit `.copier-answers.yml` with the caller. Renovate's `copier update` then
-delivers template changes, and Agent LCARS repository validation fails on
-drift.
 
 ## Image checks
 
