@@ -110,15 +110,18 @@ jobs:
 
           # A pin to a release that still rendered the auto-merge caller leaves
           # it to repo-adopt: a different caller is not template drift.
-          git -C "$GITHUB_WORKSPACE" fetch -q --depth=1 origin tag v1.0.20
+          # The released tag comes from GitHub, not this shallow checkout.
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0
           legacy="$RUNNER_TEMP/copier-legacy"
           uvx copier copy --defaults --vcs-ref v1.0.20 \
             -d service_name=example -d deploys_container=false \
-            "$GIT_CONFIG_VALUE_0" "$legacy"
+            https://github.com/jlapenna/service-template.git "$legacy"
           cd "$legacy"
           test -f .github/workflows/agent-automerge.yml
           printf '# Managed by repo-adopt\n' > .github/workflows/agent-automerge.yml
           git init -q
+          git config user.name 'Service template CI'
+          git config user.email 'service-template-ci@users.noreply.github.com'
           git add .
           git commit -qm 'Hand the caller to repo-adopt'
           uv run --no-project "$check"
