@@ -4,9 +4,6 @@ description: >-
   script, run the built image. Publishes nothing and needs no Docker daemon,
   so it runs on a Homelab image lane as well as on a GitHub-hosted runner.
 inputs:
-  image:
-    description: Unused. Kept for callers that still name a local image tag.
-    default: ""
   dockerfile:
     description: Dockerfile path relative to the repository root.
     default: Dockerfile
