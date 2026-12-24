@@ -12,12 +12,14 @@ git config user.name 'Service template CI'
 git config user.email 'service-template-ci@users.noreply.github.com'
 printf 'test\n' >.dockerignore
 mkdir -p test
-cat >Dockerfile <<'EOF'
-FROM busybox:1.38 AS test
+# renovate: datasource=docker depName=busybox
+busybox_version=1.38
+cat >Dockerfile <<EOF
+FROM busybox:${busybox_version} AS test
 RUN test ! -e /broken
-FROM busybox:1.38
+FROM busybox:${busybox_version}
 ARG SOURCE_REVISION
-ENV SOURCE_REVISION=$SOURCE_REVISION
+ENV SOURCE_REVISION=\$SOURCE_REVISION
 RUN mkdir -p /srv/app /srv/state /srv/other /data && chown 65534:65534 /srv/app /srv/state /srv/other /data
 USER 65534:65534
 ENTRYPOINT ["echo", "two words"]
