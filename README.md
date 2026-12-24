@@ -2,8 +2,9 @@
 
 Use Copier for the shared repository files and the repo-tools
 [service-repo skill](https://github.com/jlapenna/repo-tools/blob/main/plugins/repo-tools/skills/service-repo/SKILL.md)
-for the production contract. The shared publish workflow, Gitleaks action and
-Terraform action run from this repository's `main`. Repository validation
+for the production contract. The shared publish and template-validation
+workflows, along with the `check-image`, `copier-conformance` and `gitleaks`
+actions, run from this repository's `main`. Repository validation
 uses Agent LCARS's published workflow. The Agent LCARS auto-merge caller is not
 part of this template: `repo-adopt --with agent-automerge` from
 [repo-tools](https://github.com/jlapenna/repo-tools) owns it in every

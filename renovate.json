@@ -3,11 +3,9 @@
   "extends": [
     "github>jlapenna/repo-tools//renovate-preset"
   ],
-  "vulnerabilityAlerts": {
-    "enabled": true,
-    "labels": [
-      "bot:renovate",
-      "type:security"
+  "pep723": {
+    "managerFilePatterns": [
+      "/^\\.github/actions/copier-conformance/check\\.py$/"
     ]
   }
 }
