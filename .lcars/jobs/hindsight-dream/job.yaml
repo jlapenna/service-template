@@ -1,0 +1,14 @@
+version: 1
+uses: hindsight-dream
+triggers:
+  manual: true
+  schedule:
+    cron: '40 2 * * *'
+    timezone: America/Los_Angeles
+with:
+  claims: >-
+    template files, template questions, release tags and the publish workflow
+  instructions: >-
+    This repository is public: keep private repository names, hosts and
+    addresses out of commits and PRs. A change under `template/` reaches every
+    service repository at its next update.
