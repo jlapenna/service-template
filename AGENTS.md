@@ -1,5 +1,18 @@
 # Agent guide
 
+Read [README.md](README.md) first.
+
+- **Live on merge:** `service-publish.yml`, `template-validation.yml` and the
+  actions in `.github/actions/` run from `main` in every consumer repository.
+  Keep their inputs and outputs backward compatible.
+- **Delivered by tag:** changes under `template/` and `copier.yml` reach a
+  consumer through a version tag and a Renovate pull request. Do not add Copier
+  tasks, migrations or extensions.
+- **Checks:** there is no setup step. Commit, then render the profile you
+  changed with the matching `uvx copier copy --defaults --vcs-ref HEAD ...`
+  command from [ci.yml](.github/workflows/ci.yml) and run `actionlint` in the
+  result. For the image check run `.github/actions/check-image/test.sh`.
+
 <!-- fleet-onboard:begin -->
 
 ## Agent fleet membership
