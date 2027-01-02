@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["copier==9.19.1", "PyYAML"]
+# dependencies = ["copier==9.19.3", "PyYAML"]
 # ///
 
 import os
